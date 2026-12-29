@@ -1,26 +1,20 @@
 #include <Arduino.h>
-// Arduino UNO: LED blinks until the IR sensor detects an object
-
-const int IR_PIN  = 2;   // IR sensor OUT
-const int LED_PIN = 8;   // LED (+) through a 220 ohm resistor
-
-const int DETECTED = LOW;               // most IR modules output LOW on detection
-const unsigned long BLINK_MS = 500;     // blink speed in milliseconds
-
-unsigned long lastToggle = 0;
-bool ledState = LOW;
+const int IR_PIN    = 2;
+const int RED_LED   = 8;
+const int GREEN_LED = 9;
 
 void setup() {
   pinMode(IR_PIN, INPUT);
-  pinMode(LED_PIN, OUTPUT);
+  pinMode(RED_LED, OUTPUT);
+  pinMode(GREEN_LED, OUTPUT);
 }
 
 void loop() {
-  if (digitalRead(IR_PIN) == DETECTED) {
-    ledState = LOW;                     // object present: LED off
-  } else if (millis() - lastToggle >= BLINK_MS) {
-    lastToggle = millis();              // no object: keep blinking
-    ledState = !ledState;
-  }
-  digitalWrite(LED_PIN, ledState);
+  // Most IR modules output LOW when an object is detected
+  bool detected = (digitalRead(IR_PIN) == LOW);
+
+  digitalWrite(RED_LED, detected ? HIGH : LOW);
+  digitalWrite(GREEN_LED, detected ? LOW : HIGH);
+
+  delay(50);
 }
