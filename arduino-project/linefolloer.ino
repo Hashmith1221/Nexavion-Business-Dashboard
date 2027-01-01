@@ -1,5 +1,5 @@
 #include <Arduino.h>
-// Line follower v3: forward only
+// Line follower v4: right motor direction reversed
 // Both sensors sit OVER the black line.
 
 const int LEFT_IR = 2, RIGHT_IR = 3;
@@ -15,11 +15,11 @@ void setup() {
   int outputs[] = {ENA, IN1, IN2, ENB, IN3, IN4};
   for (int pin : outputs) pinMode(pin, OUTPUT);
 
-  // Direction is fixed to forward and never changes
+  // Both motors drive the robot forward
   digitalWrite(IN1, HIGH);
   digitalWrite(IN2, LOW);
-  digitalWrite(IN3, HIGH);
-  digitalWrite(IN4, LOW);
+  digitalWrite(IN3, LOW);
+  digitalWrite(IN4, HIGH);
 }
 
 void loop() {
