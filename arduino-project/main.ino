@@ -1,56 +1,58 @@
 #include <Arduino.h>
-// Line follower: black line on white background
-// Arduino Uno + L298N + 2 IR sensors + 2 DC gear motors
+// Line follower v2: motor test + automatic sensor detection
+// START with BOTH sensors on WHITE, black line between them.
 
-const int LEFT_IR  = 2;
-const int RIGHT_IR = 3;
+const int LEFT_IR = 2, RIGHT_IR = 3;
+const int ENA = 5, IN1 = 8, IN2 = 9;     // left motor
+const int ENB = 6, IN3 = 10, IN4 = 11;   // right motor
 
-const int ENA = 5;   // left motor speed (PWM)
-const int IN1 = 8;
-const int IN2 = 9;
+const int SPEED = 200;  // 0-255
 
-const int ENB = 6;   // right motor speed (PWM)
-const int IN3 = 10;
-const int IN4 = 11;
-
-// Most IR modules give HIGH on black and LOW on white.
-// If yours is the opposite, change this to LOW.
-const int BLACK = HIGH;
-
-const int BASE_SPEED = 150;  // 0-255
-const int TURN_SPEED = 160;  // 0-255
+int leftWhite, rightWhite;
 
 void setup() {
+  Serial.begin(9600);
   pinMode(LEFT_IR, INPUT);
   pinMode(RIGHT_IR, INPUT);
+  int outputs[] = {ENA, IN1, IN2, ENB, IN3, IN4};
+  for (int pin : outputs) pinMode(pin, OUTPUT);
 
-  pinMode(ENA, OUTPUT);
-  pinMode(IN1, OUTPUT);
-  pinMode(IN2, OUTPUT);
-  pinMode(ENB, OUTPUT);
-  pinMode(IN3, OUTPUT);
-  pinMode(IN4, OUTPUT);
+  delay(2000);
 
+  // Motor test
+  Serial.println("Left motor forward");
+  setMotors(SPEED, 0);
+  delay(1500);
+  Serial.println("Right motor forward");
+  setMotors(0, SPEED);
+  delay(1500);
   setMotors(0, 0);
-  delay(2000);  // time to place the robot on the track
+  delay(1000);
+
+  // Whatever the sensors read now is "white"
+  leftWhite = digitalRead(LEFT_IR);
+  rightWhite = digitalRead(RIGHT_IR);
 }
 
 void loop() {
-  bool leftOnBlack  = digitalRead(LEFT_IR) == BLACK;
-  bool rightOnBlack = digitalRead(RIGHT_IR) == BLACK;
+  int l = digitalRead(LEFT_IR);
+  int r = digitalRead(RIGHT_IR);
+  bool leftBlack = l != leftWhite;
+  bool rightBlack = r != rightWhite;
 
-  if (!leftOnBlack && !rightOnBlack) {
-    setMotors(BASE_SPEED, BASE_SPEED);    // line is between sensors: forward
-  } else if (leftOnBlack && !rightOnBlack) {
-    setMotors(-TURN_SPEED, TURN_SPEED);   // turn left
-  } else if (!leftOnBlack && rightOnBlack) {
-    setMotors(TURN_SPEED, -TURN_SPEED);   // turn right
-  } else {
-    setMotors(0, 0);                      // both on black: stop
-  }
+  Serial.print("L=");
+  Serial.print(l);
+  Serial.print("  R=");
+  Serial.println(r);
+
+  if (!leftBlack && !rightBlack)      setMotors(SPEED, SPEED);   // forward
+  else if (leftBlack && !rightBlack)  setMotors(-SPEED, SPEED);  // left
+  else if (!leftBlack && rightBlack)  setMotors(SPEED, -SPEED);  // right
+  else                                setMotors(0, 0);           // stop
+
+  delay(20);
 }
 
-// Positive = forward, negative = backward, 0 = stop
 void setMotors(int left, int right) {
   driveMotor(ENA, IN1, IN2, left);
   driveMotor(ENB, IN3, IN4, right);
